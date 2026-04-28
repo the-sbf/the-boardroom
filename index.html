@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>The Boardroom</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --ink: #f1f2f5;
+    --muted: #8a909a;
+    --muted-2: #5d626c;
+    --accent: #8ad7c1;
+    --accent-warm: #f0c674;
+    --rule: #1d1f25;
+    --card: #14161c;
+    --card-hover: #181b22;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #app {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: 14px clamp(16px, 4vw, 48px);
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* HEADER STRIP */
+  .strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+    flex-wrap: wrap;
+  }
+  .strip .dot { color: var(--rule); }
+  .strip .progress { margin-left: auto; }
+
+  /* MAIN STAGE */
+  .stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 14px 0;
+    gap: 18px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .heading {
+    font-size: clamp(20px, 2.8vw, 28px);
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 4px;
+  }
+
+  .situation {
+    font-size: clamp(17px, 2.3vw, 22px);
+    line-height: 1.45;
+    max-width: 64ch;
+    font-weight: 400;
+    letter-spacing: -0.005em;
+  }
+
+  /* OPTIONS */
+  .options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .option {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    color: var(--ink);
+    padding: 12px 14px;
+    border-radius: 10px;
+    text-align: left;
+    font: inherit;
+    font-size: 13.5px;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    min-height: 80px;
+  }
+  .option:hover { border-color: var(--accent); background: var(--card-hover); }
+  .option:active { transform: translateY(1px); }
+  .option:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* REVEAL CARD */
+  .reveal {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: 18px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    animation: fadeUp 0.35s ease;
+  }
+  .skill-tag {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .reveal .body {
+    font-size: clamp(14.5px, 1.8vw, 16.5px);
+    line-height: 1.55;
+  }
+  .actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  /* BUTTONS */
+  .btn {
+    background: var(--accent);
+    color: #0b0c10;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.1s ease;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--rule);
+  }
+  .btn-ghost:hover { color: var(--ink); border-color: var(--accent); }
+
+  /* OPENING SCENE TILES */
+  .scene-intro {
+    font-size: clamp(18px, 2.4vw, 22px);
+    line-height: 1.45;
+    max-width: 60ch;
+  }
+  .scene-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .scene-tile {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 16px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--ink);
+    font: inherit;
+    transition: border-color 0.2s ease, background 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .scene-tile:hover { border-color: var(--accent); }
+  .scene-tile.opened { border-color: var(--accent); background: var(--card-hover); }
+  .scene-tile .tile-num {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .scene-tile .tile-prompt {
+    font-size: 15px;
+    font-weight: 600;
+    margin-top: 6px;
+    color: var(--ink);
+  }
+  .scene-tile .tile-body {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+    margin-top: 10px;
+    animation: fadeUp 0.3s ease;
+  }
+  .scene-tile .tap-hint {
+    font-size: 11px;
+    color: var(--muted-2);
+    margin-top: 10px;
+  }
+
+  /* DATA TILES (Critical Thinking scenario) */
+  .data-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .data-tile {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 12px 14px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--ink);
+    font: inherit;
+    transition: border-color 0.15s ease;
+  }
+  .data-tile:hover { border-color: var(--accent); }
+  .data-tile.opened { border-color: var(--accent); background: var(--card-hover); }
+  .data-tile .label {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .data-tile .closed { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .data-tile .open-body { font-size: 13.5px; line-height: 1.5; margin-top: 6px; animation: fadeUp 0.25s ease; }
+
+  /* TEAM REACTIONS */
+  .reactions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .reaction {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--ink);
+    font: inherit;
+    transition: border-color 0.15s ease;
+    min-height: 56px;
+  }
+  .reaction:hover { border-color: var(--accent); }
+  .reaction.opened { border-color: var(--accent); background: var(--card-hover); }
+  .reaction .who {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+  }
+  .reaction .said {
+    font-size: 13.5px;
+    line-height: 1.5;
+    margin-top: 6px;
+    animation: fadeUp 0.25s ease;
+  }
+  .reaction .tap-hint { font-size: 11px; color: var(--muted-2); margin-top: 4px; }
+
+  /* PRIORITY SORT */
+  .sort-prompt { color: var(--muted); font-size: 13px; }
+  .sort-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sort-item {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 10px 14px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--ink);
+    font: inherit;
+    font-size: 13.5px;
+    transition: border-color 0.15s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .sort-item:hover { border-color: var(--accent); }
+  .sort-item.ranked { border-color: var(--accent); background: var(--card-hover); }
+  .rank-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--rule);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .sort-item.ranked .rank-badge {
+    background: var(--accent);
+    color: #0b0c10;
+  }
+
+  /* PAUSE BEAT (Tenacity scenario) */
+  .pause-beat {
+    font-size: clamp(20px, 2.8vw, 26px);
+    line-height: 1.4;
+    color: var(--muted);
+    font-style: italic;
+    text-align: center;
+    max-width: 50ch;
+    margin: 0 auto;
+    animation: fadeUp 0.6s ease;
+  }
+  .pause-cta {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+  }
+
+  /* SUMMARY */
+  .summary-prompt {
+    font-size: clamp(20px, 2.8vw, 26px);
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+  .summary-sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 4px;
+  }
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .skill-card {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--ink);
+    font: inherit;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .skill-card:hover { border-color: var(--accent); background: var(--card-hover); }
+  .skill-card .label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+  .skill-card .name {
+    font-size: 13.5px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    line-height: 1.25;
+  }
+  .skill-card .hint {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  .edge-result {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: 18px 22px;
+    animation: fadeUp 0.35s ease;
+  }
+  .edge-result .edge-label {
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .edge-result .edge-name {
+    font-size: clamp(20px, 2.8vw, 26px);
+    font-weight: 600;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+  .edge-result .edge-body {
+    font-size: 14.5px;
+    line-height: 1.55;
+  }
+  .edge-result .review-hint {
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .review-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .review-item {
+    background: transparent;
+    border: 1px solid var(--rule);
+    color: var(--ink);
+    padding: 10px 14px;
+    border-radius: 8px;
+    text-align: left;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+  .review-item:hover { border-color: var(--accent); }
+  .review-open { background: var(--bg); border-color: var(--accent); }
+  .review-open .review-body {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 600px) and (orientation: portrait) {
+    .options, .scene-tiles, .reactions, .skills-grid { grid-template-columns: 1fr; }
+    .data-tiles { grid-template-columns: 1fr; }
+    .option { min-height: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ---------- CONTENT ---------- */
+
+const SCENE_TILES = [
+  {
+    prompt: 'Meet your team',
+    body: '14 people. Seven engineers, four who keep the business running, three who find new customers. You started in a garage in 2030 \u2014 most of them came with you. They believe in this.'
+  },
+  {
+    prompt: 'Your tech',
+    body: 'You make green hydrogen for cellphone towers \u2014 clean fuel that replaces diesel generators. South Africa has 25,000 towers. You power 600 of them.'
+  },
+  {
+    prompt: 'What\u2019s at stake',
+    body: 'You\u2019ve raised R45 million. You have six months of money left. The market could grow ten times in five years \u2014 if you survive long enough to be in it.'
+  }
+];
+
+const SCENARIOS = [
+  /* ---- S1: PERMIT DELAY (Communicating with Impact) - simple pick ---- */
+  {
+    id: 's1',
+    skill: 'Communicating with Impact',
+    title: 'The permit delay',
+    strip: 'Year 5 \u00b7 Team of 14 \u00b7 Permit news just landed',
+    type: 'simple-pick',
+    situation: 'The government just delayed your environmental permit (the official permission you need to operate) by 18 months. The people who funded your company are nervous. Your team is scared they\u2019ll lose their jobs. What do you do first?',
+    options: [
+      'Call the whole team together. Be honest about the risk. Ask them to help decide what to cut.',
+      'Stay quiet for a week. Quietly work on the people who funded you. Don\u2019t pile stress on the team yet.',
+      'Pitch a fast new side-project so cash keeps coming and the team sees something moving.'
+    ],
+    reveal: 'Communicating with Impact means bringing people with you when things get hard \u2014 not hiding the problem or distracting from it. The strongest leaders are honest with their teams, even when the news is bad. That honesty builds trust you\u2019ll need later.'
+  },
+
+  /* ---- S2: COMPETITOR (Critical Thinking) - investigate then pick ---- */
+  {
+    id: 's2',
+    skill: 'Critical Thinking',
+    title: 'The cheaper competitor',
+    strip: 'Year 5 \u00b7 New competitor \u00b7 Buyers asking questions',
+    type: 'investigate-pick',
+    situation: 'A rival company just won a huge government deal. Their tech is 30% cheaper than yours \u2014 but 50% dirtier for the planet. Customers are asking why you cost more. Before you decide, dig into the facts.',
+    dataTiles: [
+      {
+        label: 'Carbon math',
+        closed: 'Tap to see the real emissions numbers.',
+        open: 'Their tech emits 50% more CO\u2082 per unit. Over a 20-year contract, that\u2019s 12,000 extra tonnes \u2014 equal to 2,600 cars driving for a year.'
+      },
+      {
+        label: 'Long-term cost',
+        closed: 'Tap to see what it actually costs over time.',
+        open: 'In 2037 the government will start charging companies extra for pollution. By Year 4, their \u201Ccheaper\u201D tech actually costs customers 18% more than yours. Most customers don\u2019t know this yet.'
+      },
+      {
+        label: 'What customers said',
+        closed: 'Tap to read what your customers told you.',
+        open: 'You asked 30 customers last month. 22 said price matters most. But 19 also said they\u2019d pay more if they could prove the climate impact to their own bosses.'
+      },
+      {
+        label: 'Who backs them',
+        closed: 'Tap to see who funded them.',
+        open: 'The biggest funder behind your rival is an oil company trying to look greener than it really is. You could make this public \u2014 but it might come across as an attack.'
+      }
+    ],
+    options: [
+      'Drop your prices to match them. You\u2019ll lose money in the short term but keep your customers.',
+      'Publish the real numbers. Show customers what your rival\u2019s tech actually costs.',
+      'Move to a different kind of customer \u2014 one that cares more about clean than cheap.'
+    ],
+    reveal: 'Critical Thinking means telling what\u2019s real from what\u2019s noise. A \u201Ccheaper\u201D price is fake if it ignores what something actually costs the planet \u2014 or what it\u2019ll cost the customer in five years. The leader\u2019s job is to make the real picture visible.'
+  },
+
+  /* ---- S3: PARTNERSHIP (Collaborative Relationships) - pick + reactions ---- */
+  {
+    id: 's3',
+    skill: 'Collaborative Relationships',
+    title: 'The partnership offer',
+    strip: 'Year 5 \u00b7 A big mining company is calling',
+    type: 'pick-then-reactions',
+    situation: 'A huge mining company wants to team up with you. They\u2019ll put R200 million into your company and let you use their land. But their history with the environment is\u2026 not great. Their boss wants a meeting next week. What\u2019s your move?',
+    options: [
+      'Take the meeting. Real change happens when you\u2019re in the room \u2014 even with partners who aren\u2019t perfect.',
+      'Say no, politely. Your reputation is built on being clean. Working with them puts that at risk.',
+      'Make your own offer: yes, but only if they publicly promise \u2014 with deadlines \u2014 to clean up the rest of their business too.'
+    ],
+    reactionsByPick: [
+      [
+        { who: 'Your funder', said: '\u201CSmart move. R200m gives you three more years of money to operate. Just make sure the contract protects you from being controlled by them.\u201D' },
+        { who: 'Your lead engineer', said: '\u201CI\u2019m nervous. Their land has water problems. We need to visit the site before we sign anything.\u201D' },
+        { who: 'A community leader near their site', said: '\u201CI hope you\u2019re going in to change them \u2014 not the other way around.\u201D' }
+      ],
+      [
+        { who: 'Your funder', said: '\u201CClean call, but you just walked away from R200m. We need to talk about the next 6 months.\u201D' },
+        { who: 'Your lead engineer', said: '\u201CHonestly, I\u2019m relieved. I didn\u2019t want to spend the next two years explaining away that partnership.\u201D' },
+        { who: 'A community leader near their site', said: '\u201CThank you. Too many \u201Cgreen\u201D startups just end up making the old companies look better.\u201D' }
+      ],
+      [
+        { who: 'Your funder', said: '\u201CBold. They might walk away \u2014 or they might respect you more for it. Either way, you\u2019ve set the rules.\u201D' },
+        { who: 'Your lead engineer', said: '\u201CIf they say yes, this could change the whole industry. If they say no, we\u2019re back where we started.\u201D' },
+        { who: 'A community leader near their site', said: '\u201CIf they actually do it, you\u2019ll have done more than any green startup I\u2019ve seen. Big if.\u201D' }
+      ]
+    ],
+    reveal: 'Collaborative Relationships isn\u2019t about saying yes to everyone. It\u2019s about building partnerships that actually move the world forward. Sometimes that means working with people who aren\u2019t perfect. Sometimes it means walking away. The leader\u2019s job is to shape the deal \u2014 not just say yes or no.'
+  },
+
+  /* ---- S4: NEW PRODUCT (Innovative & Curious) - priority sort ---- */
+  {
+    id: 's4',
+    skill: 'Innovative & Curious',
+    title: 'The new product idea',
+    strip: 'Year 5 \u00b7 6 months of money left \u00b7 A new idea on the table',
+    type: 'priority-sort',
+    situation: 'Your lead engineer has an idea. Use your tech for a brand new kind of customer \u2014 data centres (the huge buildings full of computers that run the internet) instead of cellphone towers. The chance is bigger. So is the risk. What do you do in what order?',
+    sortPrompt: 'Tap the three actions in the order you\u2019d do them \u2014 first to last.',
+    sortItems: [
+      'Talk to five data-centre owners. See if anyone actually wants this.',
+      'Run a small test. Two engineers, three weeks. Will the tech even work in a data centre?',
+      'Tell the people who funded you. Let them know you\u2019re thinking about a big change before they hear it from someone else.'
+    ],
+    reveal: 'Innovative & Curious isn\u2019t about chasing every new idea. It\u2019s knowing when to test small and when to commit. The best founders learn fast and cheaply \u2014 talk to customers before you build, build before you promise, promise before you bet the whole company.'
+  },
+
+  /* ---- S5: THE HARD MONTH (Tenacity) - pause beat then pick ---- */
+  {
+    id: 's5',
+    skill: 'Tenacity',
+    title: 'The hard month',
+    strip: 'Year 5 \u00b7 Three things just went wrong at once',
+    type: 'pause-then-pick',
+    pauseBeat: 'Take a breath. This one\u2019s about the long haul.',
+    situation: 'Your best engineer just quit and joined a rival. A test project failed in public. A big newspaper wrote an article saying green hydrogen is \u201Coverhyped.\u201D You haven\u2019t slept properly in weeks. What gets you through?',
+    options: [
+      'Take a real two-week break. You can\u2019t lead when you\u2019re running on empty. The team will hold things together.',
+      'Daily 30-minute check-ins with the team for a month. Rebuild team spirit by being open about everything.',
+      'Spend a week alone going back to the basics. Re-read why you started this. Re-write the mission if you have to.'
+    ],
+    reveal: 'Tenacity isn\u2019t about gritting your teeth and pushing through. It\u2019s knowing how to refill your tank \u2014 and the answer is different for every leader. The strongest founders build real habits for the hard months: rest, routine, and going back to why they started.'
+  }
+];
+
+const SKILL_HINTS = {
+  'Communicating with Impact': 'Bringing people with you',
+  'Critical Thinking': 'Cutting through the noise',
+  'Collaborative Relationships': 'Shaping deals, not taking them',
+  'Innovative & Curious': 'Knowing when to bet',
+  'Tenacity': 'Refilling the tank'
+};
+
+const EDGE_BODY = 'That\u2019s the one to keep building. Most leaders in this work say it\u2019s the skill they\u2019re still learning too. The fact that it\u2019s hard for you means you\u2019re noticing it \u2014 and that\u2019s where growth begins.';
+
+/* ---------- STATE ---------- */
+
+const state = {
+  phase: 'opening',          // opening | scenario | summary
+  openedTiles: new Set(),    // for opening scene
+  scenarioIndex: 0,
+  scenarioPhase: null,       // varies per scenario type
+  openedData: new Set(),     // S2 investigate
+  pick: null,                // current scenario pick
+  openedReactions: new Set(),// S3 reactions opened
+  sortOrder: [],             // S4 priority sort
+  picks: [],                 // history of picks
+  edge: null,                // chosen growing edge
+  reviewOpen: null
+};
+
+const app = document.getElementById('app');
+
+/* ---------- RENDER ---------- */
+
+function render() {
+  if (state.phase === 'opening') return renderOpening();
+  if (state.phase === 'scenario') return renderScenario();
+  if (state.phase === 'summary') return renderSummary();
+}
+
+function strip(label, progressLabel) {
+  return `
+    <div class="strip">
+      <span>${label}</span>
+      <span class="dot">\u2022</span>
+      <span>The boardroom</span>
+      <span class="progress">${progressLabel}</span>
+    </div>
+  `;
+}
+
+/* OPENING */
+function renderOpening() {
+  const allOpen = state.openedTiles.size === SCENE_TILES.length;
+  app.innerHTML = `
+    ${strip('Set the scene', 'Step 0')}
+    <div class="stage">
+      <div>
+        <h1 class="heading">It\u2019s 2035. Five years in.</h1>
+        <div class="sub">Tap each card to remember where you are. Then begin.</div>
+      </div>
+      <div class="scene-tiles">
+        ${SCENE_TILES.map((t, i) => {
+          const open = state.openedTiles.has(i);
+          return `
+            <button class="scene-tile ${open ? 'opened' : ''}" data-i="${i}">
+              <div class="tile-num">${String(i + 1).padStart(2, '0')}</div>
+              <div class="tile-prompt">${t.prompt}</div>
+              ${open ? `<div class="tile-body">${t.body}</div>` : `<div class="tap-hint">Tap to reveal</div>`}
+            </button>
+          `;
+        }).join('')}
+      </div>
+      <div class="actions" style="justify-content: flex-end;">
+        <button class="btn" id="begin" ${allOpen ? '' : 'disabled'}>${allOpen ? 'Begin \u2014 Decision 1 of 5' : 'Open all three to begin'}</button>
+      </div>
+    </div>
+  `;
+  app.querySelectorAll('.scene-tile').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.openedTiles.add(parseInt(btn.dataset.i, 10));
+      renderOpening();
+    });
+  });
+  document.getElementById('begin').addEventListener('click', () => {
+    state.phase = 'scenario';
+    initScenario();
+    render();
+  });
+}
+
+/* SCENARIO BOOTSTRAP */
+function initScenario() {
+  const s = SCENARIOS[state.scenarioIndex];
+  state.openedData = new Set();
+  state.pick = null;
+  state.openedReactions = new Set();
+  state.sortOrder = [];
+  if (s.type === 'investigate-pick') state.scenarioPhase = 'investigate';
+  else if (s.type === 'pick-then-reactions') state.scenarioPhase = 'decide';
+  else if (s.type === 'priority-sort') state.scenarioPhase = 'sort';
+  else if (s.type === 'pause-then-pick') state.scenarioPhase = 'pause';
+  else state.scenarioPhase = 'decide';
+}
+
+function renderScenario() {
+  const s = SCENARIOS[state.scenarioIndex];
+  const progress = `${state.scenarioIndex + 1} / 5`;
+  app.innerHTML = `
+    ${strip(`Decision ${state.scenarioIndex + 1}`, progress)}
+    <div class="stage" id="stage"></div>
+  `;
+  const stage = document.getElementById('stage');
+
+  if (state.scenarioPhase === 'pause') return renderPause(s, stage);
+  if (state.scenarioPhase === 'investigate') return renderInvestigate(s, stage);
+  if (state.scenarioPhase === 'sort') return renderSort(s, stage);
+  if (state.scenarioPhase === 'decide') return renderDecide(s, stage);
+  if (state.scenarioPhase === 'reactions') return renderReactions(s, stage);
+  if (state.scenarioPhase === 'reveal') return renderReveal(s, stage);
+}
+
+function scenarioHeader(s) {
+  return `
+    <div>
+      <h2 class="heading">${s.title}</h2>
+      <div class="sub">${s.strip}</div>
+    </div>
+    <div class="situation">${s.situation}</div>
+  `;
+}
+
+/* PAUSE BEAT (S5) */
+function renderPause(s, stage) {
+  stage.innerHTML = `
+    <div class="pause-beat">${s.pauseBeat}</div>
+    <div class="pause-cta">
+      <button class="btn" id="continue">Ready</button>
+    </div>
+  `;
+  document.getElementById('continue').addEventListener('click', () => {
+    state.scenarioPhase = 'decide';
+    render();
+  });
+}
+
+/* INVESTIGATE (S2) */
+function renderInvestigate(s, stage) {
+  const opened = state.openedData.size;
+  stage.innerHTML = `
+    ${scenarioHeader(s)}
+    <div class="data-tiles">
+      ${s.dataTiles.map((d, i) => {
+        const open = state.openedData.has(i);
+        return `
+          <button class="data-tile ${open ? 'opened' : ''}" data-i="${i}">
+            <div class="label">${d.label}</div>
+            ${open ? `<div class="open-body">${d.open}</div>` : `<div class="closed">${d.closed}</div>`}
+          </button>
+        `;
+      }).join('')}
+    </div>
+    <div class="actions">
+      <div class="sort-prompt">${opened === 0 ? 'Open at least one before deciding.' : `${opened} of ${s.dataTiles.length} opened`}</div>
+      <button class="btn" id="proceed" ${opened === 0 ? 'disabled' : ''}>Make the call</button>
+    </div>
+  `;
+  stage.querySelectorAll('.data-tile').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.openedData.add(parseInt(btn.dataset.i, 10));
+      render();
+    });
+  });
+  document.getElementById('proceed').addEventListener('click', () => {
+    state.scenarioPhase = 'decide';
+    render();
+  });
+}
+
+/* DECIDE (all scenarios that have pick options) */
+function renderDecide(s, stage) {
+  stage.innerHTML = `
+    ${scenarioHeader(s)}
+    <div class="options">
+      ${s.options.map((opt, i) => `<button class="option" data-i="${i}">${opt}</button>`).join('')}
+    </div>
+  `;
+  stage.querySelectorAll('.option').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.pick = parseInt(btn.dataset.i, 10);
+      state.picks.push({ scenario: s.id, option: state.pick });
+      if (s.type === 'pick-then-reactions') state.scenarioPhase = 'reactions';
+      else state.scenarioPhase = 'reveal';
+      render();
+    });
+  });
+}
+
+/* REACTIONS (S3) */
+function renderReactions(s, stage) {
+  const reactions = s.reactionsByPick[state.pick];
+  const allOpen = state.openedReactions.size === reactions.length;
+  stage.innerHTML = `
+    ${scenarioHeader(s)}
+    <div class="sub">You\u2019ve made the call. Here\u2019s what your team and stakeholders said. Tap each.</div>
+    <div class="reactions">
+      ${reactions.map((r, i) => {
+        const open = state.openedReactions.has(i);
+        return `
+          <button class="reaction ${open ? 'opened' : ''}" data-i="${i}">
+            <div class="who">${r.who}</div>
+            ${open ? `<div class="said">${r.said}</div>` : `<div class="tap-hint">Tap to hear them</div>`}
+          </button>
+        `;
+      }).join('')}
+    </div>
+    <div class="actions" style="justify-content: flex-end;">
+      <button class="btn" id="continue" ${allOpen ? '' : 'disabled'}>${allOpen ? 'See the lesson' : 'Hear all three first'}</button>
+    </div>
+  `;
+  stage.querySelectorAll('.reaction').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.openedReactions.add(parseInt(btn.dataset.i, 10));
+      render();
+    });
+  });
+  document.getElementById('continue').addEventListener('click', () => {
+    state.scenarioPhase = 'reveal';
+    render();
+  });
+}
+
+/* PRIORITY SORT (S4) */
+function renderSort(s, stage) {
+  const allRanked = state.sortOrder.length === s.sortItems.length;
+  stage.innerHTML = `
+    ${scenarioHeader(s)}
+    <div class="sort-prompt">${s.sortPrompt}</div>
+    <div class="sort-list">
+      ${s.sortItems.map((item, i) => {
+        const rank = state.sortOrder.indexOf(i);
+        const ranked = rank !== -1;
+        return `
+          <button class="sort-item ${ranked ? 'ranked' : ''}" data-i="${i}">
+            <span class="rank-badge">${ranked ? rank + 1 : ''}</span>
+            <span>${item}</span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+    <div class="actions">
+      <button class="btn-ghost btn" id="reset" style="background: transparent; color: var(--muted); border: 1px solid var(--rule);">Reset</button>
+      <button class="btn" id="continue" ${allRanked ? '' : 'disabled'}>${allRanked ? 'See the lesson' : `Rank all three (${state.sortOrder.length}/${s.sortItems.length})`}</button>
+    </div>
+  `;
+  stage.querySelectorAll('.sort-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = parseInt(btn.dataset.i, 10);
+      const existing = state.sortOrder.indexOf(i);
+      if (existing !== -1) {
+        state.sortOrder.splice(existing, 1);
+      } else if (state.sortOrder.length < s.sortItems.length) {
+        state.sortOrder.push(i);
+      }
+      render();
+    });
+  });
+  document.getElementById('reset').addEventListener('click', () => {
+    state.sortOrder = [];
+    render();
+  });
+  document.getElementById('continue').addEventListener('click', () => {
+    state.picks.push({ scenario: s.id, sort: [...state.sortOrder] });
+    state.scenarioPhase = 'reveal';
+    render();
+  });
+}
+
+/* REVEAL */
+function renderReveal(s, stage) {
+  const isLast = state.scenarioIndex === SCENARIOS.length - 1;
+  stage.innerHTML = `
+    ${scenarioHeader(s)}
+    <div class="reveal">
+      <div class="skill-tag">${s.skill}</div>
+      <div class="body">${s.reveal}</div>
+      <div class="actions" style="justify-content: flex-end;">
+        <button class="btn" id="continue">${isLast ? 'See your read' : `Decision ${state.scenarioIndex + 2} of 5`}</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('continue').addEventListener('click', () => {
+    state.scenarioIndex += 1;
+    if (state.scenarioIndex >= SCENARIOS.length) {
+      state.phase = 'summary';
+    } else {
+      initScenario();
+    }
+    render();
+  });
+}
+
+/* SUMMARY */
+function renderSummary() {
+  if (state.edge == null) {
+    app.innerHTML = `
+      ${strip('Your read', '5 / 5')}
+      <div class="stage">
+        <div>
+          <div class="summary-prompt">Which decision felt hardest?</div>
+          <div class="summary-sub">That\u2019s your growing edge \u2014 the skill you\u2019re building right now.</div>
+        </div>
+        <div class="skills-grid">
+          ${SCENARIOS.map((s, i) => `
+            <button class="skill-card" data-skill="${s.skill}">
+              <div class="label">Decision ${i + 1}</div>
+              <div class="name">${s.skill}</div>
+              <div class="hint">${SKILL_HINTS[s.skill]}</div>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    app.querySelectorAll('.skill-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.edge = btn.dataset.skill;
+        renderSummary();
+      });
+    });
+  } else {
+    app.innerHTML = `
+      ${strip('Your read', 'Complete')}
+      <div class="stage">
+        <div class="edge-result">
+          <div class="edge-label">Your growing edge</div>
+          <div class="edge-name">${state.edge}</div>
+          <div class="edge-body">${EDGE_BODY}</div>
+          <div class="review-hint">Re-read any lesson</div>
+          <div class="review-list">
+            ${SCENARIOS.map((s, i) => `
+              <button class="review-item ${state.reviewOpen === i ? 'review-open' : ''}" data-i="${i}">
+                <strong>${i + 1}. ${s.skill}</strong> \u2014 ${s.title}
+                ${state.reviewOpen === i ? `<div class="review-body">${s.reveal}</div>` : ''}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    document.querySelectorAll('.review-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = parseInt(btn.dataset.i, 10);
+        state.reviewOpen = state.reviewOpen === i ? null : i;
+        renderSummary();
+      });
+    });
+  }
+}
+
+render();
+</script>
+</body>
+</html>
